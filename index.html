@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداة الإطارات للصور</title>
+<style>
+  :root{
+    --paper:#f6f3ec;
+    --ink:#2b2620;
+    --ink-soft:#6b6357;
+    --line:#dcd5c6;
+    --accent:#b5572b;
+    --accent-deep:#8c4220;
+    --card:#fffdf8;
+    --good:#3f6b4f;
+    --bad:#a8412e;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Tahoma","Segoe UI",sans-serif;
+    min-height:100vh;
+    padding:32px 16px 80px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  header{margin-bottom:28px;text-align:center;}
+  h1{
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(28px,5vw,40px);
+    margin:0 auto 8px;
+    font-weight:700;
+    color:#8c4220;
+    text-align:center;
+  }
+  .sub{color:var(--ink-soft);font-size:15px;line-height:1.6;max-width:560px;margin:0 auto;}
+
+  .panel{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:20px;
+    box-shadow:0 1px 0 rgba(0,0,0,.02);
+  }
+  .panel h2{
+    font-size:15px;margin:0 0 14px;color:var(--ink);
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel h2 .tag{
+    font-size:11px;background:var(--accent);color:#fff;
+    border-radius:999px;padding:2px 9px;font-weight:700;
+  }
+
+  .drop{
+    border:2px dashed var(--line);
+    border-radius:12px;
+    padding:34px 16px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s,background .15s;
+    color:var(--ink-soft);
+  }
+  .drop:hover,.drop.over{border-color:var(--accent);background:#fbf0e8;}
+  .drop strong{color:var(--ink);}
+  .drop input{display:none;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:560px){.grid{grid-template-columns:1fr;}}
+  label.field{display:block;font-size:13px;color:var(--ink-soft);margin-bottom:6px;font-weight:600;}
+  .row{display:flex;align-items:center;gap:10px;}
+  input[type="range"]{flex:1;accent-color:var(--accent);}
+  input[type="number"]{
+    width:64px;border:1px solid var(--line);border-radius:8px;
+    padding:6px 8px;font-size:14px;text-align:center;background:#fff;color:var(--ink);
+  }
+  input[type="color"]{
+    width:42px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff;cursor:pointer;
+  }
+  select{
+    border:1px solid var(--line);border-radius:8px;padding:7px 10px;
+    background:#fff;color:var(--ink);font-size:14px;width:100%;
+  }
+  .unit{font-size:13px;color:var(--ink-soft);min-width:24px;}
+
+  /* أنماط الإطار */
+  .frame-gallery{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:10px;
+    margin-bottom:10px;
+  }
+  @media(max-width:600px){.frame-gallery{grid-template-columns:repeat(3,1fr)!important;}}
+  @media(max-width:400px){.frame-gallery{grid-template-columns:repeat(2,1fr)!important;}}
+  .frame-card{
+    border:2px solid var(--line);
+    border-radius:10px;
+    padding:10px 6px 8px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .15s,background .15s;
+    font-size:12px;
+    color:var(--ink-soft);
+    font-weight:600;
+  }
+  .frame-card:hover{border-color:var(--accent);background:#fbf0e8;}
+  .frame-card.selected{border-color:var(--accent);background:#fbf0e8;color:var(--accent-deep);}
+  .frame-card canvas{display:block;margin:0 auto 6px;border-radius:4px;}
+
+  /* قائمة الملفات */
+  .files{display:flex;flex-direction:column;gap:0;margin-top:16px;}
+  .file-row{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 0;border-bottom:1px solid var(--line);
+    font-size:13px;
+  }
+  .file-row:last-child{border-bottom:none;}
+  .file-row img{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff;}
+  .file-row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .file-row .meta{color:var(--ink-soft);font-size:12px;white-space:nowrap;}
+  .file-row .status{font-size:12px;font-weight:700;white-space:nowrap;}
+  .status.queued{color:var(--ink-soft);}
+  .status.done{color:var(--good);}
+  .status.error{color:var(--bad);}
+  .remove-btn{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:16px;line-height:1;padding:4px;}
+  .remove-btn:hover{color:var(--bad);}
+  .empty-note{color:var(--ink-soft);font-size:13px;text-align:center;padding:10px 0;}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:center;}
+  button.btn{
+    border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:700;
+    cursor:pointer;transition:transform .08s,opacity .15s;
+  }
+  button.btn:active{transform:scale(.97);}
+  button.btn:disabled{opacity:.45;cursor:not-allowed;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover:not(:disabled){background:var(--accent-deep);}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line);}
+  .btn-ghost:hover:not(:disabled){border-color:var(--ink-soft);color:var(--ink);}
+  .btn-zip{background:var(--ink);color:#fff;}
+  .btn-zip:hover:not(:disabled){background:#1b1712;}
+  .btn-pdf{background:#a8412e;color:#fff;}
+  .btn-pdf:hover:not(:disabled){background:#8c3525;}
+
+  .status-line{text-align:center;font-size:13px;color:var(--ink-soft);margin-top:12px;min-height:18px;}
+
+  /* معاينة */
+  .preview-bg{
+    display:flex;justify-content:center;align-items:center;
+    background:repeating-conic-gradient(#e9e4d6 0% 25%,#f6f3ec 0% 50%) 0 0/20px 20px;
+    border:1px solid var(--line);border-radius:10px;padding:14px;min-height:140px;
+  }
+
+  footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:30px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>أداة الإطارات للصور</h1>
+    <p class="sub">أضف إطارات احترافية وزخارف لصورك — اختر النمط والألوان وحجم الإطار ثم نزّل الصور.</p>
+  </header>
+
+  <!-- رفع الصور -->
+  <div class="panel">
+    <h2><span class="tag">١</span> أضف الصور</h2>
+    <div class="drop" id="drop">
+      <strong>اسحب الصور هنا</strong> أو اضغط للاختيار
+      <div style="margin-top:6px;font-size:12px;font-weight:700;">
+        <span style="color:#a8412e;">JPG</span> ·
+        <span style="color:#2f6fb5;">PNG</span> ·
+        <span style="color:#000;">WEBP</span>
+      </div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" multiple>
+    </div>
+    <div id="fileList" class="files"></div>
+    <div id="emptyNote" class="empty-note">لم تتم إضافة صور بعد</div>
+  </div>
+
+  <!-- نمط الإطار -->
+  <div class="panel">
+    <h2><span class="tag">٢</span> نمط الإطار</h2>
+    <div class="frame-gallery" id="frameGallery" style="grid-template-columns:repeat(5,1fr);"></div>
+  </div>
+
+  <!-- إعدادات الإطار -->
+  <div class="panel">
+    <h2><span class="tag">٣</span> إعدادات الإطار</h2>
+    <div class="grid">
+      <div>
+        <label class="field">سمك الإطار (بكسل)</label>
+        <div class="row">
+          <input type="range" id="thicknessRange" min="1" max="200" value="20">
+          <input type="number" id="thicknessNumber" min="1" max="500" value="20">
+        </div>
+      </div>
+      <div>
+        <label class="field">اللون الرئيسي</label>
+        <div class="row">
+          <input type="color" id="color1" value="#8c4220">
+          <select id="colorPreset1">
+            <option value="#8c4220">بني دافئ</option>
+            <option value="#000000">أسود</option>
+            <option value="#ffffff">أبيض</option>
+            <option value="#2f6fb5">أزرق</option>
+            <option value="#3f6b4f">أخضر</option>
+            <option value="#b5572b">برتقالي</option>
+            <option value="#7b3fa0">بنفسجي</option>
+            <option value="#c0a060">ذهبي</option>
+            <option value="custom">مخصّص</option>
+          </select>
+        </div>
+      </div>
+      <div id="color2Wrap">
+        <label class="field">اللون الثانوي</label>
+        <div class="row">
+          <input type="color" id="color2" value="#c0a060">
+          <select id="colorPreset2">
+            <option value="#c0a060">ذهبي</option>
+            <option value="#000000">أسود</option>
+            <option value="#ffffff">أبيض</option>
+            <option value="#2f6fb5">أزرق</option>
+            <option value="#3f6b4f">أخضر</option>
+            <option value="#b5572b">برتقالي</option>
+            <option value="#8c4220">بني دافئ</option>
+            <option value="custom">مخصّص</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="field">صيغة الحفظ</label>
+        <select id="formatSelect">
+          <option value="image/png">PNG (بدون فقد جودة)</option>
+          <option value="image/jpeg">JPG (حجم أصغر)</option>
+          <option value="pdf">PDF (مستند)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- هامش داخلي -->
+    <div style="margin-top:16px;">
+      <label class="field">هامش داخلي — يُبعد الصورة عن الإطار</label>
+      <div class="row" style="background:#fbf0e8;border:1px solid var(--accent);border-radius:8px;padding:10px 14px;flex-wrap:wrap;gap:10px;">
+        <input type="checkbox" id="paddingEnable" checked style="width:18px;height:18px;accent-color:var(--accent);cursor:pointer;">
+        <label for="paddingEnable" style="font-size:13px;color:var(--accent-deep);font-weight:700;cursor:pointer;">✦ تفعيل الهامش الداخلي</label>
+      </div>
+      <div id="paddingRow" style="margin-top:10px;opacity:1;pointer-events:auto;">
+        <div class="row" style="gap:14px;flex-wrap:wrap;">
+          <input type="range" id="paddingRange" min="1" max="200" value="20" style="flex:1;min-width:120px;accent-color:var(--accent);">
+          <input type="number" id="paddingNumber" min="1" max="1000" value="20">
+          <span class="unit">بكسل</span>
+        </div>
+        <div class="row" style="margin-top:10px;gap:10px;">
+          <label class="field" style="margin:0;white-space:nowrap;">لون الخلفية</label>
+          <input type="color" id="paddingColor" value="#ffffff">
+          <select id="paddingColorPreset" style="flex:1;">
+            <option value="#ffffff">أبيض</option>
+            <option value="#000000">أسود</option>
+            <option value="#f6f3ec">كريمي</option>
+            <option value="match1">يطابق اللون الرئيسي</option>
+            <option value="custom">مخصّص</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- خيارات إضافية حسب النمط -->
+    <div id="extraOptions" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- معاينة -->
+  <div class="panel" id="previewPanel" style="display:none;">
+    <h2><span class="tag">٤</span> معاينة قبل التنزيل</h2>
+    <div class="preview-bg">
+      <img id="previewImg" style="max-width:100%;max-height:400px;border-radius:2px;box-shadow:0 2px 14px rgba(0,0,0,.15);">
+    </div>
+    <div class="empty-note" id="previewMeta" style="padding-top:8px;text-align:center;"></div>
+  </div>
+
+  <!-- المعالجة -->
+  <div class="panel">
+    <h2><span class="tag">٥</span> المعالجة والتنزيل</h2>
+    <div class="actions">
+      <button class="btn btn-primary" id="processBtn" disabled>معالجة جميع الصور</button>
+      <button class="btn btn-zip" id="zipBtn" disabled>تنزيل الكل كصور (ZIP)</button>
+      <button class="btn btn-pdf" id="pdfBtn" disabled>تنزيل كـ PDF</button>
+      <button class="btn btn-ghost" id="clearBtn" disabled>مسح الكل</button>
+    </div>
+    <div class="status-line" id="statusLine">أضف صورًا للبدء.</div>
+  </div>
+
+  <footer>تتم كل المعالجة محليًا داخل متصفحك — لا اتصال بأي خادم.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// polyfill roundRect للمتصفحات القديمة
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect = function(x,y,w,h,r){
+    if(typeof r === "object") r = r[0]||0;
+    r = Math.min(r||0, w/2, h/2);
+    this.beginPath();
+    this.moveTo(x+r,y);
+    this.lineTo(x+w-r,y);
+    this.arcTo(x+w,y,x+w,y+r,r);
+    this.lineTo(x+w,y+h-r);
+    this.arcTo(x+w,y+h,x+w-r,y+h,r);
+    this.lineTo(x+r,y+h);
+    this.arcTo(x,y+h,x,y+h-r,r);
+    this.lineTo(x,y+r);
+    this.arcTo(x,y,x+r,y,r);
+    this.closePath();
+    return this;
+  };
+}
+
+// ===================== أنماط الإطارات =====================
+var FRAMES = [
+  {
+    id:"solid",
+    name:"خط صلب",
+    draw: function(ctx,W,H,t,c1){
+      ctx.strokeStyle=c1; ctx.lineWidth=t;
+      ctx.strokeRect(t/2,t/2,W-t,H-t);
+    },
+    needsC2:false
+  },
+  {
+    id:"double",
+    name:"خط مزدوج",
+    draw: function(ctx,W,H,t,c1,c2){
+      var inn=Math.round(t*0.35);
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.35);
+      var o1=Math.round(t*0.175);
+      ctx.strokeRect(o1,o1,W-o1*2,H-o1*2);
+      ctx.strokeStyle=c2||c1; ctx.lineWidth=inn;
+      var o2=t-inn/2;
+      ctx.strokeRect(o2,o2,W-o2*2,H-o2*2);
+    },
+    needsC2:true
+  },
+  {
+    id:"triple",
+    name:"خط ثلاثي",
+    draw: function(ctx,W,H,t,c1,c2){
+      var lw=Math.round(t*0.22);
+      var gap=Math.round(t*0.18);
+      var o0=lw/2, o1=lw/2+gap+lw, o2=lw/2+gap*2+lw*2;
+      var offArr=[o0,o1,o2];
+      var colorArr=[c1, c2||c1, c1];
+      offArr.forEach(function(o,i){
+        ctx.strokeStyle=colorArr[i]; ctx.lineWidth=lw;
+        ctx.strokeRect(o,o,W-o*2,H-o*2);
+      });
+    },
+    needsC2:true
+  },
+  {
+    id:"shadow",
+    name:"ظل",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle="rgba(0,0,0,0.35)";
+      ctx.fillRect(t*0.5,t*0.5,W-t*0.5,H-t*0.5);
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W-t*0.5,H-t*0.5);
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.25)";
+      ctx.lineWidth=Math.max(2,Math.round(t*0.12));
+      var p=t+ctx.lineWidth/2;
+      ctx.strokeRect(p,p,W-p*2-t*0.5,H-p*2-t*0.5);
+    },
+    needsC2:true
+  },
+  {
+    id:"gradient",
+    name:"تدرج لوني",
+    draw: function(ctx,W,H,t,c1,c2){
+      var grad=ctx.createLinearGradient(0,0,W,H);
+      grad.addColorStop(0,c1);
+      grad.addColorStop(0.5,c2||c1);
+      grad.addColorStop(1,c1);
+      ctx.strokeStyle=grad; ctx.lineWidth=t;
+      ctx.strokeRect(t/2,t/2,W-t,H-t);
+    },
+    needsC2:true
+  },
+  {
+    id:"dashed",
+    name:"متقطع",
+    draw: function(ctx,W,H,t,c1){
+      ctx.strokeStyle=c1; ctx.lineWidth=t;
+      ctx.setLineDash([t*1.5,t*0.8]);
+      ctx.strokeRect(t/2,t/2,W-t,H-t);
+      ctx.setLineDash([]);
+    },
+    needsC2:false
+  },
+  {
+    id:"dotted",
+    name:"منقط",
+    draw: function(ctx,W,H,t,c1){
+      ctx.strokeStyle=c1; ctx.lineWidth=t;
+      ctx.lineCap="round";
+      ctx.setLineDash([0.1,t*1.4]);
+      ctx.strokeRect(t/2,t/2,W-t,H-t);
+      ctx.setLineDash([]); ctx.lineCap="butt";
+    },
+    needsC2:false
+  },
+  {
+    id:"corners",
+    name:"زوايا فقط",
+    draw: function(ctx,W,H,t,c1){
+      ctx.strokeStyle=c1; ctx.lineWidth=t;
+      ctx.lineCap="square";
+      var arm=Math.min(W,H)*0.18;
+      var h=t/2;
+      ctx.beginPath(); ctx.moveTo(h,h+arm); ctx.lineTo(h,h); ctx.lineTo(h+arm,h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W-h-arm,h); ctx.lineTo(W-h,h); ctx.lineTo(W-h,h+arm); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(h,H-h-arm); ctx.lineTo(h,H-h); ctx.lineTo(h+arm,H-h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W-h-arm,H-h); ctx.lineTo(W-h,H-h); ctx.lineTo(W-h,H-h-arm); ctx.stroke();
+    },
+    needsC2:false
+  },
+  {
+    id:"ornate",
+    name:"زخرفي كلاسيكي",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.4);
+      var o=Math.round(t*0.2);
+      ctx.strokeRect(o,o,W-o*2,H-o*2);
+      ctx.strokeStyle=c2||c1; ctx.lineWidth=Math.max(1,Math.round(t*0.12));
+      var o2=Math.round(t*0.5);
+      ctx.strokeRect(o2,o2,W-o2*2,H-o2*2);
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.25);
+      var o3=Math.round(t*0.75);
+      ctx.strokeRect(o3,o3,W-o3*2,H-o3*2);
+      ctx.fillStyle=c2||c1;
+      var r=Math.round(t*0.38);
+      [[o,o],[W-o,o],[o,H-o],[W-o,H-o]].forEach(function(pt){
+        ctx.beginPath(); ctx.arc(pt[0],pt[1],r,0,Math.PI*2); ctx.fill();
+      });
+    },
+    needsC2:true
+  },
+  {
+    id:"diamond_corners",
+    name:"زوايا ماسية",
+    draw: function(ctx,W,H,t,c1,c2){
+      // إطار رفيع
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.25);
+      var o=Math.round(t*0.12);
+      ctx.strokeRect(o,o,W-o*2,H-o*2);
+      // معينات في الزوايا
+      ctx.fillStyle=c2||c1;
+      var s=Math.round(t*0.55);
+      [[o,o],[W-o,o],[o,H-o],[W-o,H-o]].forEach(function(p){
+        ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(Math.PI/4);
+        ctx.fillRect(-s/2,-s/2,s,s); ctx.restore();
+      });
+      // معينات في منتصف الأضلاع
+      ctx.fillStyle=c1;
+      var s2=Math.round(t*0.35);
+      [[W/2,o],[W/2,H-o],[o,H/2],[W-o,H/2]].forEach(function(p){
+        ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(Math.PI/4);
+        ctx.fillRect(-s2/2,-s2/2,s2,s2); ctx.restore();
+      });
+    },
+    needsC2:true
+  },
+  {
+    id:"wave",
+    name:"موجي",
+    draw: function(ctx,W,H,t,c1){
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.55); ctx.lineCap="round";
+      var amp=t*0.5, wl=t*2.2, steps=200;
+      // أعلى
+      ctx.beginPath();
+      for(var i=0;i<=steps;i++){
+        var x=i/steps*W;
+        var y=t/2+Math.sin(x/wl*Math.PI*2)*amp;
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      } ctx.stroke();
+      // أسفل
+      ctx.beginPath();
+      for(var i=0;i<=steps;i++){
+        var x=i/steps*W;
+        var y=H-t/2+Math.sin(x/wl*Math.PI*2)*amp;
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      } ctx.stroke();
+      // يسار
+      ctx.beginPath();
+      for(var i=0;i<=steps;i++){
+        var y=i/steps*H;
+        var x=t/2+Math.sin(y/wl*Math.PI*2)*amp;
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      } ctx.stroke();
+      // يمين
+      ctx.beginPath();
+      for(var i=0;i<=steps;i++){
+        var y=i/steps*H;
+        var x=W-t/2+Math.sin(y/wl*Math.PI*2)*amp;
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      } ctx.stroke();
+    },
+    needsC2:false
+  },
+  {
+    id:"zigzag",
+    name:"متعرج",
+    draw: function(ctx,W,H,t,c1){
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.5); ctx.lineCap="round"; ctx.lineJoin="round";
+      var seg=t*1.8, amp=t*0.6;
+      function drawZZ(pts){ ctx.beginPath(); pts.forEach(function(p,i){ i===0?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]); }); ctx.stroke(); }
+      // أعلى
+      var pts=[];
+      for(var x=0;x<=W;x+=seg){ pts.push([x, t/2+(pts.length%2===0?-amp:amp)]); } drawZZ(pts);
+      // أسفل
+      pts=[];
+      for(var x=0;x<=W;x+=seg){ pts.push([x, H-t/2+(pts.length%2===0?amp:-amp)]); } drawZZ(pts);
+      // يسار
+      pts=[];
+      for(var y=0;y<=H;y+=seg){ pts.push([t/2+(pts.length%2===0?-amp:amp),y]); } drawZZ(pts);
+      // يمين
+      pts=[];
+      for(var y=0;y<=H;y+=seg){ pts.push([W-t/2+(pts.length%2===0?amp:-amp),y]); } drawZZ(pts);
+    },
+    needsC2:false
+  },
+  {
+    id:"filmstrip",
+    name:"شريط فيلم",
+    draw: function(ctx,W,H,t,c1){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,0,t,H); ctx.fillRect(W-t,0,t,H);
+      var holeW=Math.round(t*0.55), holeH=Math.round(t*0.6);
+      var gap=Math.round(holeW*1.5);
+      ctx.fillStyle="#fff";
+      var startX=gap;
+      while(startX+holeW < W-gap){
+        var hx=startX, hy=Math.round((t-holeH)/2);
+        ctx.beginPath(); ctx.roundRect(hx,hy,holeW,holeH,3); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(hx,H-t+hy,holeW,holeH,3); ctx.fill();
+        startX+=gap+holeW;
+      }
+    },
+    needsC2:false
+  },
+  {
+    id:"polaroid",
+    name:"بولارويد",
+    draw: function(ctx,W,H,t,c1,c2){
+      // جوانب وأعلى رفيعة، أسفل أثقل
+      var thin=Math.round(t*0.55);
+      var thick=Math.round(t*2.2);
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,thin);         // أعلى
+      ctx.fillRect(0,0,thin,H);          // يسار
+      ctx.fillRect(W-thin,0,thin,H);     // يمين
+      ctx.fillRect(0,H-thick,W,thick);   // أسفل (ثقيل)
+      // خط فاصل خفيف
+      ctx.strokeStyle=c2||"rgba(0,0,0,0.15)";
+      ctx.lineWidth=Math.max(1,Math.round(t*0.06));
+      ctx.beginPath(); ctx.moveTo(thin,H-thick); ctx.lineTo(W-thin,H-thick); ctx.stroke();
+    },
+    needsC2:true
+  },
+  // ── أنماط احترافية جديدة ──
+  {
+    id:"oval_corners",
+    name:"زوايا بيضاوية",
+    draw: function(ctx,W,H,t,c1,c2){
+      var r=Math.min(W,H)*0.18;
+      ctx.strokeStyle=c1; ctx.lineWidth=t;
+      ctx.beginPath(); ctx.roundRect(t/2,t/2,W-t,H-t,r); ctx.stroke();
+      ctx.fillStyle=c2||c1;
+      var dm=Math.round(t*0.5);
+      [[t/2+r*0.29,t/2+r*0.29],[W-t/2-r*0.29,t/2+r*0.29],[t/2+r*0.29,H-t/2-r*0.29],[W-t/2-r*0.29,H-t/2-r*0.29]].forEach(function(p){
+        ctx.beginPath(); ctx.arc(p[0],p[1],dm,0,Math.PI*2); ctx.fill();
+      });
+    },
+    needsC2:true
+  },
+  {
+    id:"vintage",
+    name:"عتيق",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,0,t,H); ctx.fillRect(W-t,0,t,H);
+      var lw=Math.max(1,Math.round(t*0.08));
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.5)"; ctx.lineWidth=lw;
+      var o1=Math.round(t*0.2), o2=Math.round(t*0.4);
+      ctx.strokeRect(o1,o1,W-o1*2,H-o1*2);
+      ctx.strokeRect(o2,o2,W-o2*2,H-o2*2);
+      ctx.fillStyle=c2||"rgba(255,255,255,0.5)";
+      var r=Math.round(t*0.12);
+      [[o1,o1],[W-o1,o1],[o1,H-o1],[W-o1,H-o1]].forEach(function(p){
+        ctx.beginPath(); ctx.arc(p[0],p[1],r,0,Math.PI*2); ctx.fill();
+      });
+    },
+    needsC2:true
+  },
+  {
+    id:"neon",
+    name:"نيون متوهج",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.shadowColor=c1; ctx.shadowBlur=Math.round(t*1.2);
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.3);
+      ctx.strokeRect(t*0.5,t*0.5,W-t,H-t);
+      ctx.shadowColor=c2||"#ffffff"; ctx.shadowBlur=Math.round(t*0.5);
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.9)"; ctx.lineWidth=Math.round(t*0.12);
+      ctx.strokeRect(t*0.5,t*0.5,W-t,H-t);
+      ctx.shadowBlur=0;
+    },
+    needsC2:true
+  },
+  {
+    id:"watercolor",
+    name:"مائي خشن",
+    draw: function(ctx,W,H,t,c1){
+      ctx.fillStyle=c1;
+      var roughness=t*0.35, steps=100;
+      function roughSide(pts){ ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); pts.forEach(function(p){ ctx.lineTo(p[0],p[1]); }); ctx.closePath(); ctx.fill(); }
+      var top=[],bot=[],lft=[],rgt=[];
+      for(var i=0;i<=steps;i++){
+        var r=i/steps;
+        var jit=(Math.random()-0.3)*roughness*(0.5+Math.sin(r*Math.PI));
+        top.push([r*W, t+jit]); bot.push([r*W, H-t+jit]);
+        lft.push([t+jit, r*H]); rgt.push([W-t+jit, r*H]);
+      }
+      roughSide([[0,0],[W,0]].concat(top.slice().reverse()));
+      roughSide([[0,H],[W,H]].concat(bot));
+      roughSide([[0,0],[0,H]].concat(lft.slice().reverse()));
+      roughSide([[W,0],[W,H]].concat(rgt));
+    },
+    needsC2:false
+  },
+  {
+    id:"chess",
+    name:"شطرنج",
+    draw: function(ctx,W,H,t,c1,c2){
+      var sq=Math.round(t*0.75), bg=c2||"#ffffff";
+      for(var x=0;x<W;x+=sq){
+        var ev=Math.floor(x/sq)%2===0;
+        ctx.fillStyle=ev?c1:bg; ctx.fillRect(x,0,sq,t);
+        ctx.fillStyle=ev?bg:c1; ctx.fillRect(x,H-t,sq,t);
+      }
+      for(var y=t;y<H-t;y+=sq){
+        var ev=Math.floor(y/sq)%2===0;
+        ctx.fillStyle=ev?c1:bg; ctx.fillRect(0,y,t,sq);
+        ctx.fillStyle=ev?bg:c1; ctx.fillRect(W-t,y,t,sq);
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"mosaic",
+    name:"فسيفساء",
+    draw: function(ctx,W,H,t,c1,c2){
+      var sq=Math.round(t*0.6);
+      var cols=[c1,c2||c1,"rgba(255,255,255,0.3)"];
+      function strip(x,y,w,h){ var nc=Math.ceil(w/sq),nr=Math.ceil(h/sq); for(var r=0;r<nr;r++) for(var c=0;c<nc;c++){ ctx.fillStyle=cols[(r+c)%cols.length]; ctx.fillRect(x+c*sq,y+r*sq,sq-1,sq-1); } }
+      strip(0,0,W,t); strip(0,H-t,W,t); strip(0,t,t,H-t*2); strip(W-t,t,t,H-t*2);
+    },
+    needsC2:true
+  },
+  {
+    id:"hearts",
+    name:"قلوب",
+    draw: function(ctx,W,H,t,c1){
+      ctx.fillStyle=c1;
+      var s=t*0.42, gap=s*3.2;
+      function heart(cx,cy){
+        ctx.beginPath(); ctx.moveTo(cx,cy+s*0.7);
+        ctx.bezierCurveTo(cx-s*1.2,cy-s*0.3,cx-s*1.2,cy-s*1.1,cx,cy-s*0.3);
+        ctx.bezierCurveTo(cx+s*1.2,cy-s*1.1,cx+s*1.2,cy-s*0.3,cx,cy+s*0.7);
+        ctx.fill();
+      }
+      for(var x=gap/2;x<W;x+=gap){ heart(x,t/2); heart(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ heart(t/2,y); heart(W-t/2,y); }
+    },
+    needsC2:false
+  },
+  {
+    id:"stars",
+    name:"نجوم",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      function star(cx,cy,r1,r2,n){
+        ctx.beginPath();
+        for(var i=0;i<n*2;i++){ var a=i*Math.PI/n-Math.PI/2, r=i%2===0?r1:r2; i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a)); }
+        ctx.closePath(); ctx.fill();
+      }
+      var r1=t*0.38, r2=t*0.16, gap=t*2.2;
+      for(var x=gap/2;x<W;x+=gap){ star(x,t/2,r1,r2,5); star(x,H-t/2,r1,r2,5); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ star(t/2,y,r1,r2,5); star(W-t/2,y,r1,r2,5); }
+    },
+    needsC2:true
+  },
+  {
+    id:"confetti",
+    name:"كونفيتي",
+    draw: function(ctx,W,H,t,c1,c2){
+      var palette=[c1, c2||"#f0c040","rgba(80,160,255,0.85)","rgba(80,200,120,0.85)","rgba(220,80,80,0.85)"];
+      var seed=42;
+      function rnd(){ seed=(seed*1664525+1013904223)&0xffffffff; return (seed>>>0)/4294967296; }
+      function pick(a){ return a[Math.floor(rnd()*a.length)]; }
+      var count=Math.round((W+H)/t*1.8);
+      for(var i=0;i<count;i++){
+        var side=Math.floor(rnd()*4), pos=rnd(), x, y;
+        if(side===0){x=pos*W;y=rnd()*t;} else if(side===1){x=pos*W;y=H-rnd()*t;} else if(side===2){x=rnd()*t;y=t+pos*(H-t*2);} else {x=W-rnd()*t;y=t+pos*(H-t*2);}
+        var sz=t*0.3+rnd()*t*0.35;
+        ctx.fillStyle=pick(palette); ctx.strokeStyle=pick(palette); ctx.lineWidth=Math.round(sz*0.4);
+        ctx.save(); ctx.translate(x,y); ctx.rotate(rnd()*Math.PI*2);
+        var sh=Math.floor(rnd()*3);
+        if(sh===0){ctx.fillRect(-sz/2,-sz*0.4,sz,sz*0.8);}
+        else if(sh===1){ctx.beginPath();ctx.arc(0,0,sz*0.4,0,Math.PI*2);ctx.fill();}
+        else{ctx.beginPath();ctx.moveTo(-sz/2,0);ctx.lineTo(sz/2,0);ctx.stroke();}
+        ctx.restore();
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"torn",
+    name:"ممزق",
+    draw: function(ctx,W,H,t,c1){
+      ctx.fillStyle=c1;
+      var pts=24, amp=t*0.65;
+      function makeTorn(corners,isH){
+        ctx.beginPath(); ctx.moveTo(corners[0][0],corners[0][1]);
+        corners.slice(1).forEach(function(p){ ctx.lineTo(p[0],p[1]); });
+        ctx.closePath(); ctx.fill();
+      }
+      // أعلى
+      var top=[[0,0],[W,0]]; for(var i=pts;i>=0;i--){ var r=i/pts; top.push([r*W, t+(Math.random()-0.4)*amp*(0.5+Math.sin(r*Math.PI*4))]); } makeTorn(top);
+      // أسفل
+      var bot=[[0,H],[W,H]]; for(var i=pts;i>=0;i--){ var r=i/pts; bot.push([r*W, H-t+(Math.random()-0.4)*amp*(0.5+Math.sin(r*Math.PI*4))]); } makeTorn(bot);
+      // يسار
+      var lft=[[0,t],[0,H-t]]; for(var i=pts;i>=0;i--){ var r=i/pts; lft.push([t+(Math.random()-0.4)*amp*(0.5+Math.sin(r*Math.PI*4)), t+r*(H-t*2)]); } makeTorn(lft);
+      // يمين
+      var rgt=[[W,t],[W,H-t]]; for(var i=pts;i>=0;i--){ var r=i/pts; rgt.push([W-t+(Math.random()-0.4)*amp*(0.5+Math.sin(r*Math.PI*4)), t+r*(H-t*2)]); } makeTorn(rgt);
+    },
+    needsC2:false
+  },
+  {
+    id:"luxury",
+    name:"فاخر ذهبي",
+    draw: function(ctx,W,H,t,c1,c2){
+      var grad=ctx.createLinearGradient(0,0,W,H);
+      grad.addColorStop(0,   c1||"#c0a060");
+      grad.addColorStop(0.25,c2||"#f0d080");
+      grad.addColorStop(0.5, c1||"#c0a060");
+      grad.addColorStop(0.75,c2||"#f0d080");
+      grad.addColorStop(1,   c1||"#c0a060");
+      ctx.fillStyle=grad;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.strokeStyle="rgba(255,255,255,0.4)"; ctx.lineWidth=Math.max(1,Math.round(t*0.06));
+      var o1=Math.round(t*0.18), o2=Math.round(t*0.82);
+      ctx.strokeRect(o1,o1,W-o1*2,H-o1*2);
+      ctx.strokeRect(o2,o2,W-o2*2,H-o2*2);
+      var s=Math.round(t*0.38);
+      ctx.fillStyle=c2||"#f0d080";
+      [[t/2,t/2],[W-t/2,t/2],[t/2,H-t/2],[W-t/2,H-t/2]].forEach(function(p){
+        ctx.save(); ctx.translate(p[0],p[1]); ctx.rotate(Math.PI/4); ctx.fillRect(-s/2,-s/2,s,s); ctx.restore();
+      });
+      var r=Math.round(t*0.22);
+      [[W/2,t/2],[W/2,H-t/2],[t/2,H/2],[W-t/2,H/2]].forEach(function(p){
+        ctx.beginPath(); ctx.arc(p[0],p[1],r,0,Math.PI*2); ctx.fill();
+      });
+    },
+    needsC2:true
+  },
+  {
+    id:"banner",
+    name:"لافتة علوية",
+    draw: function(ctx,W,H,t,c1,c2){
+      // شريط علوي سميك فقط كلافتة
+      var grad=ctx.createLinearGradient(0,0,W,0);
+      grad.addColorStop(0,c1);
+      grad.addColorStop(0.5,c2||c1);
+      grad.addColorStop(1,c1);
+      ctx.fillStyle=grad;
+      ctx.fillRect(0,0,W,t);
+      // خط فاصل زخرفي
+      ctx.strokeStyle="rgba(255,255,255,0.5)"; ctx.lineWidth=Math.max(1,Math.round(t*0.07));
+      ctx.beginPath(); ctx.moveTo(0,t-ctx.lineWidth); ctx.lineTo(W,t-ctx.lineWidth); ctx.stroke();
+      // إطار جانبي رفيع
+      var thin=Math.round(t*0.18);
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,t,thin,H-t);
+      ctx.fillRect(W-thin,t,thin,H-t);
+      ctx.fillRect(0,H-thin,W,thin);
+    },
+    needsC2:true
+  },
+  // ── دفعة جديدة من الأنماط ──
+  {
+    id:"cross_hatch",
+    name:"شبكة متقاطعة",
+    draw: function(ctx,W,H,t,c1){
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.18); ctx.lineCap="butt";
+      var sp=Math.round(t*0.45);
+      // أعلى وأسفل
+      for(var x=0;x<W;x+=sp){
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,t); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x,H-t); ctx.lineTo(x,H); ctx.stroke();
+      }
+      // يسار ويمين
+      for(var y=0;y<H;y+=sp){
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(t,y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(W-t,y); ctx.lineTo(W,y); ctx.stroke();
+      }
+    },
+    needsC2:false
+  },
+  {
+    id:"diagonal_stripes",
+    name:"شرائط مائلة",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.save();
+      // أعلى
+      ctx.beginPath(); ctx.rect(0,0,W,t); ctx.clip();
+      var sp=Math.round(t*1.2), lw=Math.round(sp*0.5);
+      ctx.lineWidth=lw; ctx.lineCap="butt";
+      for(var x=-H;x<W+H;x+=sp){
+        ctx.strokeStyle=(Math.floor(x/sp)%2===0)?c1:(c2||"rgba(255,255,255,0.4)");
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+H,H); ctx.stroke();
+      }
+      ctx.restore(); ctx.save();
+      // أسفل
+      ctx.beginPath(); ctx.rect(0,H-t,W,t); ctx.clip();
+      for(var x=-H;x<W+H;x+=sp){
+        ctx.strokeStyle=(Math.floor(x/sp)%2===0)?c1:(c2||"rgba(255,255,255,0.4)");
+        ctx.beginPath(); ctx.moveTo(x,H-t); ctx.lineTo(x+t,H); ctx.stroke();
+      }
+      ctx.restore(); ctx.save();
+      // يسار
+      ctx.beginPath(); ctx.rect(0,0,t,H); ctx.clip();
+      for(var y=-W;y<H+W;y+=sp){
+        ctx.strokeStyle=(Math.floor(y/sp)%2===0)?c1:(c2||"rgba(255,255,255,0.4)");
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(t,y+t); ctx.stroke();
+      }
+      ctx.restore(); ctx.save();
+      // يمين
+      ctx.beginPath(); ctx.rect(W-t,0,t,H); ctx.clip();
+      for(var y=-W;y<H+W;y+=sp){
+        ctx.strokeStyle=(Math.floor(y/sp)%2===0)?c1:(c2||"rgba(255,255,255,0.4)");
+        ctx.beginPath(); ctx.moveTo(W-t,y); ctx.lineTo(W,y+t); ctx.stroke();
+      }
+      ctx.restore();
+    },
+    needsC2:true
+  },
+  {
+    id:"brick",
+    name:"طوب",
+    draw: function(ctx,W,H,t,c1,c2){
+      var bw=Math.round(t*1.4), bh=Math.round(t*0.55), gap=2;
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // فواصل الطوب
+      ctx.fillStyle=c2||"rgba(0,0,0,0.25)";
+      var row=0;
+      for(var y=0;y<t;y+=bh,row++){
+        var offset=row%2===0?0:bw/2;
+        for(var x=offset;x<W;x+=bw){ ctx.fillRect(x,y,gap,bh); }
+        ctx.fillRect(0,y,W,gap);
+        ctx.fillRect(0,H-t+y,W,gap);
+      }
+      row=0;
+      for(var x=0;x<t;x+=bh,row++){
+        ctx.fillRect(x,t,gap,H-t*2);
+        ctx.fillRect(W-t+x,t,gap,H-t*2);
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"wood",
+    name:"خشب",
+    draw: function(ctx,W,H,t,c1,c2){
+      // خلفية خشبية
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // تأثير حبوب الخشب
+      ctx.globalAlpha=0.18;
+      var seed=7;
+      function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+      for(var i=0;i<18;i++){
+        var x=rnd()*W, sw=rnd()*2+0.5;
+        ctx.strokeStyle=c2||"rgba(0,0,0,1)"; ctx.lineWidth=sw;
+        ctx.beginPath();
+        ctx.moveTo(x,0);
+        for(var y=0;y<H;y+=8){ ctx.lineTo(x+(rnd()-0.5)*t*0.6,y); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      // حافة داخلية
+      ctx.strokeStyle=c2||"rgba(0,0,0,0.3)"; ctx.lineWidth=Math.round(t*0.1);
+      var o=Math.round(t*0.85);
+      ctx.strokeRect(o,o,W-o*2,H-o*2);
+    },
+    needsC2:true
+  },
+  {
+    id:"marble",
+    name:"رخام",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // عروق الرخام
+      ctx.globalAlpha=0.22;
+      var seed=13;
+      function rnd(){ seed=(seed*1664525+1013904223)&0xffffffff; return (seed>>>0)/4294967296; }
+      for(var v=0;v<12;v++){
+        var grad=ctx.createLinearGradient(rnd()*W,0,rnd()*W,H);
+        grad.addColorStop(0,"transparent");
+        grad.addColorStop(rnd(),c2||"#ffffff");
+        grad.addColorStop(1,"transparent");
+        ctx.strokeStyle=grad; ctx.lineWidth=rnd()*t*0.15+0.5;
+        ctx.beginPath();
+        var sx=rnd()*W, sy=0;
+        ctx.moveTo(sx,sy);
+        for(var s=0;s<6;s++){ ctx.quadraticCurveTo(rnd()*W,(s+rnd())*H/5,rnd()*W,(s+1)*H/5); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha=1;
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.3)"; ctx.lineWidth=Math.max(1,Math.round(t*0.07));
+      var o=Math.round(t*0.82);
+      ctx.strokeRect(o,o,W-o*2,H-o*2);
+    },
+    needsC2:true
+  },
+  {
+    id:"leaves",
+    name:"أوراق شجر",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.fillStyle=c2||"rgba(255,255,255,0.75)";
+      var ls=t*0.55, gap=ls*2.1;
+      function leaf(cx,cy,angle){
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0,-ls*0.9);
+        ctx.bezierCurveTo(ls*0.7,-ls*0.5, ls*0.7,ls*0.5, 0,ls*0.9);
+        ctx.bezierCurveTo(-ls*0.7,ls*0.5, -ls*0.7,-ls*0.5, 0,-ls*0.9);
+        ctx.fill();
+        // عرق
+        ctx.strokeStyle=c1; ctx.lineWidth=Math.max(1,ls*0.08);
+        ctx.beginPath(); ctx.moveTo(0,-ls*0.7); ctx.lineTo(0,ls*0.7); ctx.stroke();
+        ctx.restore();
+      }
+      for(var x=gap/2;x<W;x+=gap){ leaf(x,t/2,0); leaf(x,H-t/2,Math.PI); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ leaf(t/2,y,Math.PI/2); leaf(W-t/2,y,-Math.PI/2); }
+    },
+    needsC2:true
+  },
+  {
+    id:"circles_border",
+    name:"دوائر",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      var r=t*0.38, gap=r*2.6;
+      ctx.fillStyle=c2||"rgba(255,255,255,0.8)";
+      for(var x=gap/2;x<W;x+=gap){
+        ctx.beginPath(); ctx.arc(x,t/2,r,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x,H-t/2,r,0,Math.PI*2); ctx.fill();
+      }
+      for(var y=t+gap/2;y<H-t;y+=gap){
+        ctx.beginPath(); ctx.arc(t/2,y,r,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W-t/2,y,r,0,Math.PI*2); ctx.fill();
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"triangles",
+    name:"مثلثات",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      var s=t*0.82, gap=s*1.15;
+      function tri(cx,cy,angle){
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0,-s*0.55); ctx.lineTo(s*0.48,s*0.38); ctx.lineTo(-s*0.48,s*0.38);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle=c2||"rgba(255,255,255,0.8)";
+      for(var x=gap/2;x<W;x+=gap){ tri(x,t/2,0); tri(x,H-t/2,Math.PI); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ tri(t/2,y,Math.PI/2); tri(W-t/2,y,-Math.PI/2); }
+    },
+    needsC2:true
+  },
+  {
+    id:"arrows",
+    name:"سهام",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      var s=t*0.7, gap=s*2;
+      function arrow(cx,cy,angle){
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0,-s*0.5); ctx.lineTo(s*0.5,0); ctx.lineTo(0,s*0.5);
+        ctx.lineTo(0,s*0.15); ctx.lineTo(-s*0.35,s*0.15); ctx.lineTo(-s*0.35,-s*0.15); ctx.lineTo(0,-s*0.15);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      for(var x=gap/2;x<W;x+=gap){ arrow(x,t/2,Math.PI/2); arrow(x,H-t/2,-Math.PI/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ arrow(t/2,y,0); arrow(W-t/2,y,Math.PI); }
+    },
+    needsC2:true
+  },
+  {
+    id:"floral",
+    name:"زهور",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      var r=t*0.28, gap=t*2.0;
+      function flower(cx,cy){
+        for(var i=0;i<5;i++){
+          var a=i*Math.PI*2/5, px=cx+r*0.9*Math.cos(a), py=cy+r*0.9*Math.sin(a);
+          ctx.beginPath(); ctx.arc(px,py,r*0.6,0,Math.PI*2); ctx.fill();
+        }
+        ctx.fillStyle=c1;
+        ctx.beginPath(); ctx.arc(cx,cy,r*0.38,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      }
+      for(var x=gap/2;x<W;x+=gap){ flower(x,t/2); flower(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ flower(t/2,y); flower(W-t/2,y); }
+    },
+    needsC2:true
+  },
+  {
+    id:"sparkle",
+    name:"بريق",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.fillStyle=c2||"rgba(255,255,255,0.9)";
+      function sparkle(cx,cy,r,n){
+        ctx.beginPath();
+        for(var i=0;i<n*2;i++){
+          var a=i*Math.PI/n-Math.PI/2;
+          var rd=i%2===0?r:r*0.25;
+          i===0?ctx.moveTo(cx+rd*Math.cos(a),cy+rd*Math.sin(a)):ctx.lineTo(cx+rd*Math.cos(a),cy+rd*Math.sin(a));
+        }
+        ctx.closePath(); ctx.fill();
+      }
+      var gap=t*2.5, r=t*0.42;
+      for(var x=gap/2;x<W;x+=gap){ sparkle(x,t/2,r,4); sparkle(x,H-t/2,r,4); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ sparkle(t/2,y,r,4); sparkle(W-t/2,y,r,4); }
+      // نجوم صغيرة
+      ctx.globalAlpha=0.5;
+      for(var x=gap;x<W;x+=gap){ sparkle(x,t/2,r*0.45,4); }
+      ctx.globalAlpha=1;
+    },
+    needsC2:true
+  },
+  {
+    id:"pixel",
+    name:"بكسل",
+    draw: function(ctx,W,H,t,c1,c2){
+      var pz=Math.round(t*0.35);
+      var seed=99;
+      function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+      function shade(base,amount){ return base; } // نستخدم اللون المختار
+      // أعلى وأسفل
+      for(var x=0;x<W;x+=pz){
+        var rows=Math.ceil(t/pz);
+        for(var r=0;r<rows;r++){
+          ctx.fillStyle=rnd()>0.4?c1:(c2||"rgba(255,255,255,0.6)");
+          ctx.fillRect(x,r*pz,pz-1,pz-1);
+          ctx.fillStyle=rnd()>0.4?c1:(c2||"rgba(255,255,255,0.6)");
+          ctx.fillRect(x,H-t+r*pz,pz-1,pz-1);
+        }
+      }
+      // يسار ويمين
+      for(var y=t;y<H-t;y+=pz){
+        var cols=Math.ceil(t/pz);
+        for(var c=0;c<cols;c++){
+          ctx.fillStyle=rnd()>0.4?c1:(c2||"rgba(255,255,255,0.6)");
+          ctx.fillRect(c*pz,y,pz-1,pz-1);
+          ctx.fillStyle=rnd()>0.4?c1:(c2||"rgba(255,255,255,0.6)");
+          ctx.fillRect(W-t+c*pz,y,pz-1,pz-1);
+        }
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"brush_thick",
+    name:"فرشاة سميكة",
+    draw: function(ctx,W,H,t,c1){
+      ctx.fillStyle=c1;
+      var amp=t*0.28, steps=80;
+      function brushFill(axis,lo,hi,perpLo,perpThick){
+        ctx.beginPath();
+        var pts=[];
+        for(var i=0;i<=steps;i++){
+          var r=i/steps, main=lo+(hi-lo)*r;
+          var jit=(Math.random()-0.45)*amp;
+          pts.push(axis==="x"?[main,perpLo+jit]:[perpLo+jit,main]);
+        }
+        var pts2=[];
+        for(var i=0;i<=steps;i++){
+          var r=1-i/steps, main=lo+(hi-lo)*r;
+          var jit=(Math.random()-0.45)*amp;
+          pts2.push(axis==="x"?[main,perpLo+perpThick+jit]:[perpLo+perpThick+jit,main]);
+        }
+        ctx.moveTo(pts[0][0],pts[0][1]);
+        pts.forEach(function(p){ ctx.lineTo(p[0],p[1]); });
+        pts2.forEach(function(p){ ctx.lineTo(p[0],p[1]); });
+        ctx.closePath(); ctx.fill();
+      }
+      brushFill("x",0,W,0,t);
+      brushFill("x",0,W,H-t,t);
+      brushFill("y",t,H-t,0,t);
+      brushFill("y",t,H-t,W-t,t);
+    },
+    needsC2:false
+  },
+  {
+    id:"grunge",
+    name:"غرانج",
+    draw: function(ctx,W,H,t,c1){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // تأثير التلف والخدوش
+      ctx.globalCompositeOperation="multiply";
+      var seed=55;
+      function rnd(){ seed=(seed*1664525+1013904223)&0xffffffff; return (seed>>>0)/4294967296; }
+      for(var i=0;i<60;i++){
+        var side=Math.floor(rnd()*4);
+        var x,y,len=rnd()*t*1.5+t*0.3, angle=rnd()*Math.PI;
+        if(side===0){x=rnd()*W;y=rnd()*t;}
+        else if(side===1){x=rnd()*W;y=H-rnd()*t;}
+        else if(side===2){x=rnd()*t;y=rnd()*H;}
+        else{x=W-rnd()*t;y=rnd()*H;}
+        ctx.strokeStyle="rgba(0,0,0,"+( rnd()*0.35+0.05)+")";
+        ctx.lineWidth=rnd()*3+0.5;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+Math.cos(angle)*len, y+Math.sin(angle)*len); ctx.stroke();
+      }
+      ctx.globalCompositeOperation="source-over";
+    },
+    needsC2:false
+  },
+  {
+    id:"galaxy",
+    name:"مجرّة",
+    draw: function(ctx,W,H,t,c1,c2){
+      // تدرج داكن
+      var grad=ctx.createLinearGradient(0,0,W,H);
+      grad.addColorStop(0,c1);
+      grad.addColorStop(0.4,c2||"#1a0a4a");
+      grad.addColorStop(1,c1);
+      ctx.fillStyle=grad;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // نجوم
+      var seed=77;
+      function rnd(){ seed=(seed*1664525+1013904223)&0xffffffff; return (seed>>>0)/4294967296; }
+      var count=Math.round((W+H)/t*3.5);
+      for(var i=0;i<count;i++){
+        var side=Math.floor(rnd()*4), sx, sy;
+        if(side===0){sx=rnd()*W;sy=rnd()*t;}
+        else if(side===1){sx=rnd()*W;sy=H-rnd()*t;}
+        else if(side===2){sx=rnd()*t;sy=rnd()*H;}
+        else{sx=W-rnd()*t;sy=rnd()*H;}
+        var sr=rnd()*t*0.08+0.5;
+        var alpha=rnd()*0.7+0.3;
+        ctx.fillStyle="rgba(255,255,255,"+alpha+")";
+        ctx.beginPath(); ctx.arc(sx,sy,sr,0,Math.PI*2); ctx.fill();
+      }
+      // نقاط توهج
+      for(var i=0;i<Math.round(count/6);i++){
+        var side=Math.floor(rnd()*4), sx, sy;
+        if(side===0){sx=rnd()*W;sy=rnd()*t;}
+        else if(side===1){sx=rnd()*W;sy=H-rnd()*t;}
+        else if(side===2){sx=rnd()*t;sy=rnd()*H;}
+        else{sx=W-rnd()*t;sy=rnd()*H;}
+        ctx.shadowColor="rgba(150,180,255,0.9)"; ctx.shadowBlur=rnd()*t*0.3+2;
+        ctx.fillStyle="rgba(200,220,255,0.95)";
+        ctx.beginPath(); ctx.arc(sx,sy,t*0.06+0.8,0,Math.PI*2); ctx.fill();
+        ctx.shadowBlur=0;
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"stitch",
+    name:"خياطة",
+    draw: function(ctx,W,H,t,c1,c2){
+      // خلفية الإطار
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // غرز الخياطة
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.85)";
+      ctx.lineWidth=Math.max(1.5,t*0.1);
+      ctx.lineCap="round";
+      ctx.setLineDash([t*0.35, t*0.35]);
+      var off=Math.round(t*0.3);
+      ctx.strokeRect(off,off,W-off*2,H-off*2);
+      var off2=Math.round(t*0.68);
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.5)";
+      ctx.setLineDash([t*0.2, t*0.5]);
+      ctx.strokeRect(off2,off2,W-off2*2,H-off2*2);
+      ctx.setLineDash([]);
+    },
+    needsC2:true
+  },
+  {
+    id:"cinema_scope",
+    name:"سينما سكوب",
+    draw: function(ctx,W,H,t,c1,c2){
+      // شريطان أسودان كبيران أعلى وأسفل
+      ctx.fillStyle=c1;
+      var barH=Math.round(t*1.4);
+      ctx.fillRect(0,0,W,barH);
+      ctx.fillRect(0,H-barH,W,barH);
+      // ثقوب شريط فيلم صغيرة
+      var hW=Math.round(barH*0.35), hH=Math.round(barH*0.55), gap=hW*2;
+      ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      var sy1=Math.round((barH-hH)/2), sy2=H-barH+sy1;
+      for(var x=gap;x+hW<W-gap;x+=gap+hW){
+        ctx.beginPath(); ctx.roundRect(x,sy1,hW,hH,2); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(x,sy2,hW,hH,2); ctx.fill();
+      }
+      // خطوط جانبية رفيعة
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,barH,Math.round(t*0.3),H-barH*2);
+      ctx.fillRect(W-Math.round(t*0.3),barH,Math.round(t*0.3),H-barH*2);
+    },
+    needsC2:true
+  },
+
+  // ══════════════════════════════════════════
+  // أطر إسلامية
+  // ══════════════════════════════════════════
+  {
+    id:"islamic_arch",
+    name:"قوس إسلامي",
+    draw: function(ctx,W,H,t,c1,c2){
+      // إطار خارجي مملوء
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // قوس في الأعلى
+      var aw=Math.round(W*0.35), ah=Math.round(t*1.6);
+      var ax=W/2;
+      ctx.fillStyle=c2||"rgba(255,255,255,0.75)";
+      ctx.beginPath();
+      ctx.moveTo(ax-aw/2, t);
+      ctx.lineTo(ax-aw/2, t-ah*0.35);
+      ctx.quadraticCurveTo(ax, t-ah, ax+aw/2, t-ah*0.35);
+      ctx.lineTo(ax+aw/2, t);
+      ctx.closePath(); ctx.fill();
+      // نجمة ثمانية في وسط القوس
+      ctx.fillStyle=c1;
+      var sr=Math.round(t*0.28), cx2=ax, cy2=t-ah*0.45;
+      ctx.beginPath();
+      for(var i=0;i<16;i++){
+        var a=i*Math.PI/8-Math.PI/2, r=i%2===0?sr:sr*0.45;
+        i===0?ctx.moveTo(cx2+r*Math.cos(a),cy2+r*Math.sin(a)):ctx.lineTo(cx2+r*Math.cos(a),cy2+r*Math.sin(a));
+      }
+      ctx.closePath(); ctx.fill();
+      // خط زخرفي داخلي
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.4)"; ctx.lineWidth=Math.max(1,Math.round(t*0.07));
+      ctx.strokeRect(Math.round(t*0.82),Math.round(t*0.82),W-Math.round(t*1.64),H-Math.round(t*1.64));
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_star8",
+    name:"نجمة ثمانية",
+    draw: function(ctx,W,H,t,c1,c2){
+      // خلفية الإطار
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // نجوم ثمانية متكررة
+      var gap=t*2.1, r1=t*0.42, r2=t*0.17;
+      ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      function star8(cx,cy){
+        ctx.beginPath();
+        for(var i=0;i<16;i++){
+          var a=i*Math.PI/8-Math.PI/2, r=i%2===0?r1:r2;
+          i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));
+        }
+        ctx.closePath(); ctx.fill();
+        // دائرة مركزية
+        ctx.fillStyle=c1;
+        ctx.beginPath(); ctx.arc(cx,cy,r2*0.9,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      }
+      for(var x=gap/2;x<W;x+=gap){ star8(x,t/2); star8(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ star8(t/2,y); star8(W-t/2,y); }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_star12",
+    name:"نجمة اثنا عشرية",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      var gap=t*2.2, r1=t*0.44, r2=t*0.16;
+      ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      function star12(cx,cy){
+        ctx.beginPath();
+        for(var i=0;i<24;i++){
+          var a=i*Math.PI/12-Math.PI/2, r=i%2===0?r1:r2;
+          i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));
+        }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle=c1;
+        ctx.beginPath(); ctx.arc(cx,cy,r2,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle=c2||"rgba(255,255,255,0.85)";
+      }
+      for(var x=gap/2;x<W;x+=gap){ star12(x,t/2); star12(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ star12(t/2,y); star12(W-t/2,y); }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_girih",
+    name:"جريح (هندسي)",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // نقش جريح - مثلثات ومعينات متشابكة
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.7)";
+      ctx.lineWidth=Math.max(1,t*0.09);
+      ctx.lineJoin="round";
+      var u=t*0.38;
+      function girihUnit(cx,cy){
+        // معين رئيسي
+        ctx.beginPath();
+        ctx.moveTo(cx,cy-u*0.9); ctx.lineTo(cx+u*0.7,cy);
+        ctx.lineTo(cx,cy+u*0.9); ctx.lineTo(cx-u*0.7,cy);
+        ctx.closePath(); ctx.stroke();
+        // خطوط داخلية بزاوية 45
+        ctx.beginPath();
+        ctx.moveTo(cx-u*0.35,cy-u*0.45); ctx.lineTo(cx+u*0.35,cy+u*0.45); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx+u*0.35,cy-u*0.45); ctx.lineTo(cx-u*0.35,cy+u*0.45); ctx.stroke();
+      }
+      var gap=u*2.1;
+      for(var x=gap/2;x<W;x+=gap){ girihUnit(x,t/2); girihUnit(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ girihUnit(t/2,y); girihUnit(W-t/2,y); }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_muqarnas",
+    name:"مقرنص",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // تأثير المقرنص - أشكال هرمية متدرجة
+      ctx.fillStyle=c2||"rgba(255,255,255,0.7)";
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.max(1,t*0.05);
+      var u=t*0.48, gap=u*1.8;
+      function muqarnas(cx,cy,flip){
+        var d=flip?-1:1;
+        ctx.beginPath();
+        ctx.moveTo(cx-u*0.8, cy-d*u*0.1);
+        ctx.lineTo(cx-u*0.5, cy-d*u*0.5);
+        ctx.lineTo(cx-u*0.2, cy-d*u*0.3);
+        ctx.lineTo(cx,       cy-d*u*0.7);
+        ctx.lineTo(cx+u*0.2, cy-d*u*0.3);
+        ctx.lineTo(cx+u*0.5, cy-d*u*0.5);
+        ctx.lineTo(cx+u*0.8, cy-d*u*0.1);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      for(var x=gap/2;x<W;x+=gap){ muqarnas(x,t/2,false); muqarnas(x,H-t/2,true); }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_arabesque",
+    name:"أرابيسك",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.75)";
+      ctx.lineWidth=Math.max(1,t*0.1);
+      ctx.lineCap="round"; ctx.lineJoin="round";
+      var u=t*0.42, gap=u*2.4;
+      function arabesque(cx,cy){
+        // ورقة نباتية متصلة
+        ctx.beginPath();
+        ctx.moveTo(cx, cy-u*0.9);
+        ctx.bezierCurveTo(cx+u*0.6,cy-u*0.6, cx+u*0.7,cy+u*0.1, cx,cy+u*0.4);
+        ctx.bezierCurveTo(cx-u*0.7,cy+u*0.1, cx-u*0.6,cy-u*0.6, cx,cy-u*0.9);
+        ctx.stroke();
+        // فرع يمين
+        ctx.beginPath();
+        ctx.moveTo(cx+u*0.3,cy-u*0.1);
+        ctx.bezierCurveTo(cx+u*0.7,cy-u*0.4, cx+u*0.8,cy-u*0.7, cx+u*0.5,cy-u*0.85);
+        ctx.stroke();
+        // فرع يسار
+        ctx.beginPath();
+        ctx.moveTo(cx-u*0.3,cy-u*0.1);
+        ctx.bezierCurveTo(cx-u*0.7,cy-u*0.4, cx-u*0.8,cy-u*0.7, cx-u*0.5,cy-u*0.85);
+        ctx.stroke();
+        // نقطة مركزية
+        ctx.fillStyle=c2||"rgba(255,255,255,0.75)";
+        ctx.beginPath(); ctx.arc(cx,cy-u*0.9,u*0.12,0,Math.PI*2); ctx.fill();
+      }
+      for(var x=gap/2;x<W;x+=gap){ arabesque(x,t/2); arabesque(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ arabesque(t/2,y); arabesque(W-t/2,y); }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_calligraphy_border",
+    name:"إطار خط",
+    draw: function(ctx,W,H,t,c1,c2){
+      // إطار بحواف منقوشة بزخارف تشبه الخط
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // خطوط زخرفية أفقية داخل الشريط
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.6)";
+      ctx.lineWidth=Math.max(1,t*0.08);
+      // الشريط الأفقي الأعلى
+      ctx.beginPath(); ctx.moveTo(0,t*0.25); ctx.lineTo(W,t*0.25); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,t*0.75); ctx.lineTo(W,t*0.75); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,H-t*0.25); ctx.lineTo(W,H-t*0.25); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,H-t*0.75); ctx.lineTo(W,H-t*0.75); ctx.stroke();
+      // زخارف شبيهة بالبسملة على الأضلاع
+      ctx.lineWidth=Math.max(1.5,t*0.12);
+      var u=t*0.32, gap=u*3.2;
+      function kufic(cx,cy,horiz){
+        ctx.save(); ctx.translate(cx,cy);
+        if(!horiz) ctx.rotate(Math.PI/2);
+        // شكل كوفي مبسط
+        ctx.beginPath();
+        ctx.moveTo(-u,0); ctx.lineTo(-u,-u*0.7); ctx.lineTo(0,-u*0.7); ctx.lineTo(0,0);
+        ctx.moveTo(0,0); ctx.lineTo(0,-u*1.1); ctx.lineTo(u*0.6,-u*1.1);
+        ctx.moveTo(u*0.6,-u*0.5); ctx.lineTo(u,-u*0.5); ctx.lineTo(u,0);
+        ctx.stroke();
+        ctx.restore();
+      }
+      for(var x=gap;x<W-gap;x+=gap){ kufic(x,t*0.5,true); kufic(x,H-t*0.5,true); }
+      for(var y=t+gap;y<H-t-gap;y+=gap){ kufic(t*0.5,y,false); kufic(W-t*0.5,y,false); }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_medallion",
+    name:"ميدالية مركزية",
+    draw: function(ctx,W,H,t,c1,c2){
+      // إطار بسيط
+      ctx.strokeStyle=c1; ctx.lineWidth=t;
+      ctx.strokeRect(t/2,t/2,W-t,H-t);
+      ctx.strokeStyle=c2||c1; ctx.lineWidth=Math.round(t*0.15);
+      var o=Math.round(t*0.7);
+      ctx.strokeRect(o,o,W-o*2,H-o*2);
+      // ميداليات في الزوايا
+      function medallion(cx,cy,r){
+        // دائرة خارجية
+        ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.15);
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.stroke();
+        // نجمة داخلية
+        ctx.fillStyle=c1;
+        ctx.beginPath();
+        for(var i=0;i<16;i++){
+          var a=i*Math.PI/8-Math.PI/2, rd=i%2===0?r*0.7:r*0.3;
+          i===0?ctx.moveTo(cx+rd*Math.cos(a),cy+rd*Math.sin(a)):ctx.lineTo(cx+rd*Math.cos(a),cy+rd*Math.sin(a));
+        }
+        ctx.closePath(); ctx.fill();
+        // دائرة مركزية
+        ctx.fillStyle=c2||"rgba(255,255,255,0.9)";
+        ctx.beginPath(); ctx.arc(cx,cy,r*0.22,0,Math.PI*2); ctx.fill();
+      }
+      var r=Math.round(t*0.6);
+      medallion(t/2,t/2,r);
+      medallion(W-t/2,t/2,r);
+      medallion(t/2,H-t/2,r);
+      medallion(W-t/2,H-t/2,r);
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_mashrabiya",
+    name:"مشربية",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // شبكة المشربية - مربعات مدورة متداخلة
+      ctx.strokeStyle=c2||"rgba(255,255,255,0.7)";
+      ctx.lineWidth=Math.max(1,t*0.1);
+      var u=t*0.38, gap=u*1.6;
+      function mashCell(cx,cy){
+        var r=u*0.38;
+        // مربع مائل (معين)
+        ctx.beginPath();
+        ctx.moveTo(cx,cy-u*0.72); ctx.lineTo(cx+u*0.72,cy);
+        ctx.lineTo(cx,cy+u*0.72); ctx.lineTo(cx-u*0.72,cy);
+        ctx.closePath(); ctx.stroke();
+        // دائرة مركزية صغيرة
+        ctx.beginPath(); ctx.arc(cx,cy,r*0.5,0,Math.PI*2); ctx.stroke();
+        // 4 دوائر صغيرة على المحاور
+        [[cx,cy-u*0.36],[cx+u*0.36,cy],[cx,cy+u*0.36],[cx-u*0.36,cy]].forEach(function(p){
+          ctx.beginPath(); ctx.arc(p[0],p[1],r*0.3,0,Math.PI*2); ctx.stroke();
+        });
+      }
+      for(var x=gap/2;x<W;x+=gap){ mashCell(x,t/2); mashCell(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ mashCell(t/2,y); mashCell(W-t/2,y); }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_tile",
+    name:"بلاط زليج",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // نمط زليج - مربعات ونجوم متناوبة
+      var u=t*0.45, gap=u*2;
+      var row=0;
+      function zellij(cx,cy,type){
+        if(type===0){
+          // مربع مائل
+          ctx.fillStyle=c2||"rgba(255,255,255,0.75)";
+          ctx.beginPath();
+          ctx.moveTo(cx,cy-u*0.65); ctx.lineTo(cx+u*0.65,cy);
+          ctx.lineTo(cx,cy+u*0.65); ctx.lineTo(cx-u*0.65,cy);
+          ctx.closePath(); ctx.fill();
+        } else {
+          // نجمة رباعية
+          ctx.fillStyle=c2||"rgba(255,255,255,0.5)";
+          ctx.beginPath();
+          for(var i=0;i<8;i++){
+            var a=i*Math.PI/4-Math.PI/4, r=i%2===0?u*0.55:u*0.22;
+            i===0?ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a));
+          }
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      for(var x=gap/2;x<W;x+=gap){
+        zellij(x,t/2,0); zellij(x+gap/2,t/2,1);
+        zellij(x,H-t/2,0); zellij(x+gap/2,H-t/2,1);
+      }
+      for(var y=t+gap/2;y<H-t;y+=gap){
+        zellij(t/2,y,0); zellij(t/2,y+gap/2,1);
+        zellij(W-t/2,y,0); zellij(W-t/2,y+gap/2,1);
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_geometric_band",
+    name:"شريط هندسي",
+    draw: function(ctx,W,H,t,c1,c2){
+      // خلفية الشريط
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // شريط هندسي إسلامي - مثلثات متشابكة
+      ctx.fillStyle=c2||"rgba(255,255,255,0.6)";
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.max(0.5,t*0.04);
+      var u=t*0.5, gap=u*1.73; // نسبة مثلث متساوي
+      function isoTri(cx,cy,up){
+        var d=up?-1:1;
+        ctx.beginPath();
+        ctx.moveTo(cx-u*0.87,cy+d*u*0.5);
+        ctx.lineTo(cx+u*0.87,cy+d*u*0.5);
+        ctx.lineTo(cx,cy-d*u*0.5);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      for(var x=gap/2;x<W;x+=gap){
+        isoTri(x,t/2,true); isoTri(x+gap/2,t/2,false);
+        isoTri(x,H-t/2,false); isoTri(x+gap/2,H-t/2,true);
+      }
+      for(var y=t+gap/2;y<H-t;y+=gap){
+        isoTri(t/2,y,true); isoTri(t/2,y+gap/2,false);
+        isoTri(W-t/2,y,false); isoTri(W-t/2,y+gap/2,true);
+      }
+    },
+    needsC2:true
+  },
+  {
+    id:"islamic_dome",
+    name:"قبة وأعمدة",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.fillStyle=c2||"rgba(255,255,255,0.8)";
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.max(0.5,t*0.05);
+      var u=t*0.45, gap=u*2.8;
+      function dome(cx,cy,flip){
+        var d=flip?1:-1;
+        // عمود
+        ctx.beginPath();
+        ctx.rect(cx-u*0.12,cy,u*0.24,d*u*0.5);
+        ctx.fill(); ctx.stroke();
+        // تاج العمود
+        ctx.beginPath();
+        ctx.rect(cx-u*0.28,cy+d*u*0.4,u*0.56,d*u*0.12);
+        ctx.fill(); ctx.stroke();
+        // القبة
+        ctx.beginPath();
+        ctx.moveTo(cx-u*0.55,cy+d*u*0.52);
+        ctx.lineTo(cx-u*0.55,cy+d*u*0.62);
+        ctx.bezierCurveTo(cx-u*0.55,cy+d*u*1.1, cx+u*0.55,cy+d*u*1.1, cx+u*0.55,cy+d*u*0.62);
+        ctx.lineTo(cx+u*0.55,cy+d*u*0.52);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // هلال
+        ctx.strokeStyle=c1; ctx.lineWidth=Math.max(1,u*0.12);
+        ctx.beginPath(); ctx.arc(cx,cy+d*u*1.1,u*0.14,0,Math.PI*2); ctx.fill();
+      }
+      for(var x=gap/2;x<W;x+=gap){ dome(x,t*0.08,false); dome(x,H-t*0.08,true); }
+    },
+    needsC2:true
+  }  ,
+  {
+    id:"lace",
+    name:"دانتيل",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      var u=t*0.38, gap=u*1.9;
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.8)';
+      ctx.lineWidth=Math.max(1,t*0.07);
+      function laceUnit(cx,cy){
+        // دائرة كبيرة
+        ctx.beginPath(); ctx.arc(cx,cy,u*0.55,0,Math.PI*2); ctx.stroke();
+        // 4 دوائر صغيرة حولها
+        for(var i=0;i<4;i++){
+          var a=i*Math.PI/2;
+          ctx.beginPath(); ctx.arc(cx+u*0.55*Math.cos(a),cy+u*0.55*Math.sin(a),u*0.22,0,Math.PI*2); ctx.stroke();
+        }
+        // نقطة وسطى
+        ctx.fillStyle=c2||'rgba(255,255,255,0.8)';
+        ctx.beginPath(); ctx.arc(cx,cy,u*0.12,0,Math.PI*2); ctx.fill();
+      }
+      for(var x=gap/2;x<W;x+=gap){ laceUnit(x,t/2); laceUnit(x,H-t/2); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ laceUnit(t/2,y); laceUnit(W-t/2,y); }
+    },
+    needsC2:true
+  },
+  {
+    id:"rope",
+    name:"حبل",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.45); ctx.lineCap='round';
+      var twist=t*1.1, amp=t*0.22;
+      // أعلى
+      ctx.beginPath();
+      for(var x=0;x<=W;x+=2){ ctx.lineTo(x, t*0.5+Math.sin(x/twist*Math.PI*2)*amp); }
+      ctx.stroke();
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.6)'; ctx.lineWidth=Math.round(t*0.2);
+      ctx.beginPath();
+      for(var x=0;x<=W;x+=2){ ctx.lineTo(x, t*0.5+Math.sin(x/twist*Math.PI*2+Math.PI)*amp); }
+      ctx.stroke();
+      // أسفل
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.45);
+      ctx.beginPath();
+      for(var x=0;x<=W;x+=2){ ctx.lineTo(x, H-t*0.5+Math.sin(x/twist*Math.PI*2)*amp); }
+      ctx.stroke();
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.6)'; ctx.lineWidth=Math.round(t*0.2);
+      ctx.beginPath();
+      for(var x=0;x<=W;x+=2){ ctx.lineTo(x, H-t*0.5+Math.sin(x/twist*Math.PI*2+Math.PI)*amp); }
+      ctx.stroke();
+      // يسار
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.45);
+      ctx.beginPath();
+      for(var y=0;y<=H;y+=2){ ctx.lineTo(t*0.5+Math.sin(y/twist*Math.PI*2)*amp, y); }
+      ctx.stroke();
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.6)'; ctx.lineWidth=Math.round(t*0.2);
+      ctx.beginPath();
+      for(var y=0;y<=H;y+=2){ ctx.lineTo(t*0.5+Math.sin(y/twist*Math.PI*2+Math.PI)*amp, y); }
+      ctx.stroke();
+      // يمين
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.round(t*0.45);
+      ctx.beginPath();
+      for(var y=0;y<=H;y+=2){ ctx.lineTo(W-t*0.5+Math.sin(y/twist*Math.PI*2)*amp, y); }
+      ctx.stroke();
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.6)'; ctx.lineWidth=Math.round(t*0.2);
+      ctx.beginPath();
+      for(var y=0;y<=H;y+=2){ ctx.lineTo(W-t*0.5+Math.sin(y/twist*Math.PI*2+Math.PI)*amp, y); }
+      ctx.stroke();
+    },
+    needsC2:true
+  },
+  {
+    id:"stamp",
+    name:"طابع بريد",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,H);
+      // ثقوب الطابع على الحواف
+      ctx.fillStyle=c2||'#ffffff';
+      var r=Math.round(t*0.48), gap=r*2.3;
+      for(var x=gap/2;x<W;x+=gap){
+        ctx.beginPath(); ctx.arc(x,0,r,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x,H,r,0,Math.PI*2); ctx.fill();
+      }
+      for(var y=gap/2;y<H;y+=gap){
+        ctx.beginPath(); ctx.arc(0,y,r,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W,y,r,0,Math.PI*2); ctx.fill();
+      }
+      // خط داخلي
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.4)';
+      ctx.lineWidth=Math.max(1,Math.round(t*0.08));
+      var o=Math.round(t*0.85);
+      ctx.strokeRect(o,o,W-o*2,H-o*2);
+    },
+    needsC2:true
+  },
+  {
+    id:"circuit",
+    name:"دوائر كهربائية",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.75)';
+      ctx.lineWidth=Math.max(1,t*0.09); ctx.lineCap='square';
+      var u=t*0.38, gap=u*2.5, seed=42;
+      function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+      function circuit(cx,cy,horiz){
+        ctx.save(); ctx.translate(cx,cy);
+        if(!horiz) ctx.rotate(Math.PI/2);
+        // خط أفقي مع انعطاف
+        ctx.beginPath(); ctx.moveTo(-u,0); ctx.lineTo(-u*0.3,0); ctx.lineTo(-u*0.3,-u*0.5); ctx.lineTo(u*0.3,-u*0.5); ctx.lineTo(u*0.3,0); ctx.lineTo(u,0); ctx.stroke();
+        // نقطة وصل
+        ctx.fillStyle=c2||'rgba(255,255,255,0.75)';
+        ctx.beginPath(); ctx.arc(0,-u*0.5,u*0.1,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+      for(var x=gap/2;x<W;x+=gap){ circuit(x,t/2,true); circuit(x,H-t/2,true); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ circuit(t/2,y,false); circuit(W-t/2,y,false); }
+    },
+    needsC2:true
+  },
+  {
+    id:"crayon",
+    name:"تلوين أطفال",
+    draw: function(ctx,W,H,t,c1,c2){
+      var colors=[c1,'#e74c3c','#f39c12','#2ecc71','#3498db','#9b59b6'];
+      var sw=Math.round(t/colors.length);
+      // شرائط ملونة أفقية أعلى وأسفل
+      colors.forEach(function(col,i){
+        ctx.fillStyle=col;
+        ctx.fillRect(0,i*sw,W,sw);
+        ctx.fillRect(0,H-(i+1)*sw,W,sw);
+      });
+      // شرائط عمودية يسار ويمين
+      colors.forEach(function(col,i){
+        ctx.fillStyle=col;
+        ctx.fillRect(i*sw,t,sw,H-t*2);
+        ctx.fillRect(W-(i+1)*sw,t,sw,H-t*2);
+      });
+    },
+    needsC2:false
+  },
+  {
+    id:"blueprint",
+    name:"مخطط هندسي",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      // شبكة المخطط
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.25)'; ctx.lineWidth=0.7;
+      var grid=Math.round(t*0.35);
+      for(var x=0;x<W;x+=grid){
+        ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,t); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x,H-t); ctx.lineTo(x,H); ctx.stroke();
+      }
+      for(var y=0;y<t;y+=grid){
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0,H-t+y); ctx.lineTo(W,H-t+y); ctx.stroke();
+      }
+      for(var y=t;y<H-t;y+=grid){
+        ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(t,y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(W-t,y); ctx.lineTo(W,y); ctx.stroke();
+      }
+      // خطوط قياس بيضاء
+      ctx.strokeStyle=c2||'rgba(255,255,255,0.85)'; ctx.lineWidth=Math.max(1,t*0.09);
+      ctx.setLineDash([t*0.3,t*0.15]);
+      ctx.strokeRect(Math.round(t*0.5),Math.round(t*0.5),W-Math.round(t),H-Math.round(t));
+      ctx.setLineDash([]);
+      // علامات التقاطع
+      ctx.fillStyle=c2||'rgba(255,255,255,0.9)';
+      var cr=Math.round(t*0.12);
+      [[t/2,t/2],[W-t/2,t/2],[t/2,H-t/2],[W-t/2,H-t/2]].forEach(function(p){
+        ctx.beginPath(); ctx.moveTo(p[0]-cr*2,p[1]); ctx.lineTo(p[0]+cr*2,p[1]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(p[0],p[1]-cr*2); ctx.lineTo(p[0],p[1]+cr*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(p[0],p[1],cr,0,Math.PI*2); ctx.fill();
+      });
+    },
+    needsC2:true
+  },
+  {
+    id:"thorns",
+    name:"أشواك",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.fillStyle=c2||'rgba(255,255,255,0.8)';
+      var h=t*0.75, gap=h*1.3;
+      function thorn(cx,cy,angle){
+        ctx.save(); ctx.translate(cx,cy); ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0,-h*0.9); ctx.lineTo(h*0.25,-h*0.1); ctx.lineTo(h*0.08,h*0.1);
+        ctx.lineTo(0,-h*0.1); ctx.lineTo(-h*0.08,h*0.1); ctx.lineTo(-h*0.25,-h*0.1);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      for(var x=gap/2;x<W;x+=gap){ thorn(x,t*0.05,0); thorn(x,H-t*0.05,Math.PI); }
+      for(var y=t+gap/2;y<H-t;y+=gap){ thorn(t*0.05,y,-Math.PI/2); thorn(W-t*0.05,y,Math.PI/2); }
+    },
+    needsC2:true
+  },
+  {
+    id:"scales",
+    name:"حراشف",
+    draw: function(ctx,W,H,t,c1,c2){
+      ctx.fillStyle=c1;
+      ctx.fillRect(0,0,W,t); ctx.fillRect(0,H-t,W,t);
+      ctx.fillRect(0,t,t,H-t*2); ctx.fillRect(W-t,t,t,H-t*2);
+      ctx.fillStyle=c2||'rgba(255,255,255,0.6)';
+      ctx.strokeStyle=c1; ctx.lineWidth=Math.max(0.5,t*0.05);
+      var r=t*0.5, gap=r*1.3, rows=2;
+      // أعلى وأسفل
+      for(var row=0;row<rows;row++){
+        var offset=row%2===0?0:gap/2;
+        for(var x=offset-gap/2;x<W+gap;x+=gap){
+          var cy1=row*r*0.7+r*0.5, cy2=H-row*r*0.7-r*0.5;
+          ctx.beginPath(); ctx.arc(x,cy1,r,Math.PI,0); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x,cy2,r,0,Math.PI); ctx.fill(); ctx.stroke();
+        }
+      }
+      // يسار ويمين
+      for(var row=0;row<rows;row++){
+        var offset=row%2===0?0:gap/2;
+        for(var y=offset-gap/2+t;y<H-t+gap;y+=gap){
+          var cx1=row*r*0.7+r*0.5, cx2=W-row*r*0.7-r*0.5;
+          ctx.beginPath(); ctx.arc(cx1,y,r,-Math.PI/2,Math.PI/2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx2,y,r,Math.PI/2,-Math.PI/2); ctx.fill(); ctx.stroke();
+        }
+      }
+    },
+    needsC2:true
+  }
+];
+var state = { files:[], selectedFrame:"solid" };
+var nextId = 1;
+var previewTimer = null;
+var previewImgCache = null;
+
+var els = {
+  drop: document.getElementById("drop"),
+  input: document.getElementById("fileInput"),
+  fileList: document.getElementById("fileList"),
+  emptyNote: document.getElementById("emptyNote"),
+  thicknessRange: document.getElementById("thicknessRange"),
+  thicknessNumber: document.getElementById("thicknessNumber"),
+  color1: document.getElementById("color1"),
+  colorPreset1: document.getElementById("colorPreset1"),
+  color2: document.getElementById("color2"),
+  colorPreset2: document.getElementById("colorPreset2"),
+  color2Wrap: document.getElementById("color2Wrap"),
+  formatSelect: document.getElementById("formatSelect"),
+  paddingEnable: document.getElementById("paddingEnable"),
+  paddingRow: document.getElementById("paddingRow"),
+  paddingRange: document.getElementById("paddingRange"),
+  paddingNumber: document.getElementById("paddingNumber"),
+  paddingColor: document.getElementById("paddingColor"),
+  paddingColorPreset: document.getElementById("paddingColorPreset"),
+  extraOptions: document.getElementById("extraOptions"),
+  previewPanel: document.getElementById("previewPanel"),
+  previewImg: document.getElementById("previewImg"),
+  previewMeta: document.getElementById("previewMeta"),
+  processBtn: document.getElementById("processBtn"),
+  zipBtn: document.getElementById("zipBtn"),
+  pdfBtn: document.getElementById("pdfBtn"),
+  clearBtn: document.getElementById("clearBtn"),
+  statusLine: document.getElementById("statusLine")
+};
+
+// ===================== بناء معرض الأنماط =====================
+function buildGallery(){
+  var gallery = document.getElementById("frameGallery");
+  FRAMES.forEach(function(f){
+    var card = document.createElement("div");
+    card.className = "frame-card" + (f.id === state.selectedFrame ? " selected" : "");
+    card.dataset.id = f.id;
+
+    var c = document.createElement("canvas");
+    c.width = 70; c.height = 52;
+    drawPreviewThumbnail(c, f);
+    card.appendChild(c);
+
+    var lbl = document.createElement("span");
+    lbl.textContent = f.name;
+    card.appendChild(lbl);
+
+    card.addEventListener("click", function(){
+      state.selectedFrame = f.id;
+      document.querySelectorAll(".frame-card").forEach(function(el){ el.classList.remove("selected"); });
+      card.classList.add("selected");
+      updateColor2Visibility();
+      schedulePreview();
+    });
+
+    gallery.appendChild(card);
+  });
+}
+
+function drawPreviewThumbnail(canvas, frame){
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = "#e8e0d0";
+  ctx.fillRect(0,0,W,H);
+  try {
+    ctx.save();
+    frame.draw(ctx, W, H, 8, els.color1.value, els.color2.value);
+    ctx.restore();
+  } catch(e) {
+    // في حال خطأ في الإطار: ارسم مستطيلاً بديلاً
+    ctx.strokeStyle = els.color1.value;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3,3,W-6,H-6);
+  }
+}
+
+function refreshThumbnails(){
+  var cards = document.querySelectorAll(".frame-card");
+  cards.forEach(function(card){
+    var f = FRAMES.find(function(fr){ return fr.id === card.dataset.id; });
+    if(f) drawPreviewThumbnail(card.querySelector("canvas"), f);
+  });
+}
+
+// ===================== مساعدات =====================
+function setStatus(t){ els.statusLine.textContent = t; }
+function fmtBytes(n){
+  if(!n) return "0 KB";
+  var units=["B","KB","MB","GB"], i=0;
+  while(n>=1024 && i<units.length-1){ n/=1024; i++; }
+  return n.toFixed(i?1:0)+" "+units[i];
+}
+
+function currentFrame(){
+  return FRAMES.find(function(f){ return f.id === state.selectedFrame; }) || FRAMES[0];
+}
+
+function updateColor2Visibility(){
+  var f = currentFrame();
+  els.color2Wrap.style.opacity = f.needsC2 ? "1" : ".4";
+  els.color2.disabled = !f.needsC2;
+  els.colorPreset2.disabled = !f.needsC2;
+}
+
+// ===================== بناء Canvas =====================
+function fileToImage(file){
+  return new Promise(function(resolve, reject){
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    img.onload = function(){ URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("تعذّرت قراءة الصورة")); };
+    img.src = url;
+  });
+}
+
+function buildFrameCanvas(img){
+  var t = Math.max(1, Math.min(500, Number(els.thicknessNumber.value)||20));
+  var c1 = els.color1.value;
+  var c2 = els.color2.value;
+  var W = img.naturalWidth || img.width;
+  var H = img.naturalHeight || img.height;
+
+  var canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext("2d");
+
+  // هامش داخلي
+  if(els.paddingEnable.checked){
+    var pad = Math.max(1, Math.min(1000, Number(els.paddingNumber.value)||20));
+    // لون خلفية الهامش
+    var bgColor = els.paddingColor.value;
+    // ارسم خلفية الهامش
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, W, H);
+    // ارسم الصورة مُصغّرة داخل الهامش
+    var innerX = pad, innerY = pad;
+    var innerW = Math.max(1, W - pad * 2);
+    var innerH = Math.max(1, H - pad * 2);
+    ctx.drawImage(img, innerX, innerY, innerW, innerH);
+  } else {
+    // ارسم الصورة كاملة
+    ctx.drawImage(img, 0, 0, W, H);
+  }
+
+  // ارسم الإطار فوقها
+  try {
+    ctx.save();
+    currentFrame().draw(ctx, W, H, t, c1, c2);
+    ctx.restore();
+  } catch(e) {
+    ctx.restore();
+    ctx.strokeStyle = c1; ctx.lineWidth = t;
+    ctx.strokeRect(t/2, t/2, W-t, H-t);
+  }
+
+  return canvas;
+}
+
+function canvasToBlob(canvas, format, quality){
+  return new Promise(function(resolve, reject){
+    canvas.toBlob(function(blob){
+      if(!blob){ reject(new Error("تعذّر إنشاء الصورة")); return; }
+      resolve(blob);
+    }, format, quality);
+  });
+}
+
+function baseName(name){ return String(name||"image").replace(/\.[a-zA-Z0-9]+$/,""); }
+
+function applyFrame(item){
+  return fileToImage(item.file).then(function(img){
+    var format = els.formatSelect.value;
+    var imgFormat = format === "pdf" ? "image/png" : format;
+    var quality = 0.92;
+    var canvas = buildFrameCanvas(img);
+    return canvasToBlob(canvas, imgFormat, imgFormat==="image/jpeg"?quality:undefined).then(function(blob){
+      var ext = imgFormat==="image/jpeg" ? "jpg" : "png";
+      return { blob:blob, name: baseName(item.file.name)+"-frame."+ext, canvas:canvas };
+    });
+  });
+}
+
+// ===================== قائمة الملفات =====================
+function addFiles(fileList){
+  var allowed = ["image/jpeg","image/png","image/webp"];
+  var added = 0;
+  Array.prototype.forEach.call(fileList||[], function(file){
+    if(allowed.indexOf(file.type)===-1) return;
+    state.files.push({ id:nextId++, file:file, url:URL.createObjectURL(file), status:"queued", outBlob:null, outName:"", error:"" });
+    added++;
+  });
+  if(added) setStatus(added+" صورة أُضيفت. اضبط الإطار ثم اضغط «معالجة».");
+  renderList();
+}
+
+function removeFile(id){
+  var idx = state.files.findIndex(function(f){ return f.id===id; });
+  if(idx===-1) return;
+  URL.revokeObjectURL(state.files[idx].url);
+  state.files.splice(idx,1);
+  renderList();
+}
+
+function clearAll(){
+  state.files.forEach(function(f){ URL.revokeObjectURL(f.url); });
+  state.files = [];
+  renderList();
+  setStatus("أضف صورًا للبدء.");
+}
+
+function statusLabel(f){
+  if(f.status==="done") return "تمّت ✓";
+  if(f.status==="error") return "خطأ";
+  if(f.status==="working") return "جارٍ…";
+  return "في الانتظار";
+}
+
+function renderList(){
+  els.fileList.innerHTML = "";
+  els.emptyNote.style.display = state.files.length ? "none" : "block";
+  state.files.forEach(function(f){
+    var row = document.createElement("div");
+    row.className = "file-row";
+    var img = document.createElement("img"); img.src = f.url; row.appendChild(img);
+    var name = document.createElement("span"); name.className="name"; name.textContent=f.file.name; row.appendChild(name);
+    var meta = document.createElement("span"); meta.className="meta"; meta.textContent=fmtBytes(f.file.size)+(f.outBlob?" ← "+fmtBytes(f.outBlob.size):""); row.appendChild(meta);
+    var status = document.createElement("span"); status.className="status "+f.status; status.textContent=f.error||statusLabel(f); row.appendChild(status);
+    var del = document.createElement("button"); del.className="remove-btn"; del.textContent="✕"; del.title="إزالة";
+    del.addEventListener("click", function(){ removeFile(f.id); });
+    row.appendChild(del);
+    els.fileList.appendChild(row);
+  });
+  syncButtons();
+  schedulePreview();
+}
+
+function syncButtons(){
+  var doneCount = state.files.filter(function(f){ return f.status==="done"; }).length;
+  els.processBtn.disabled = state.files.length===0;
+  els.zipBtn.disabled = doneCount<1;
+  els.pdfBtn.disabled = doneCount<1;
+  els.clearBtn.disabled = state.files.length===0;
+}
+
+// ===================== معاينة =====================
+function schedulePreview(){
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderPreview, 100);
+}
+
+function renderPreview(){
+  if(!state.files.length){ els.previewPanel.style.display="none"; return; }
+  els.previewPanel.style.display = "block";
+  var first = state.files[0];
+  var ready = (previewImgCache && previewImgCache.fileId===first.id)
+    ? Promise.resolve(previewImgCache.img)
+    : fileToImage(first.file).then(function(img){
+        previewImgCache = { fileId:first.id, img:img };
+        return img;
+      });
+  ready.then(function(img){
+    var canvas = buildFrameCanvas(img);
+    els.previewImg.src = canvas.toDataURL("image/png");
+    els.previewMeta.textContent = first.file.name + " — الناتج: "+canvas.width+"×"+canvas.height+" بكسل";
+  }).catch(function(){ els.previewPanel.style.display="none"; });
+}
+
+// ===================== المعالجة =====================
+function processAll(){
+  if(!state.files.length) return;
+  els.processBtn.disabled = true;
+  var queue = state.files.slice();
+  var i = 0;
+  function next(){
+    if(i>=queue.length){
+      setStatus("تمّت معالجة جميع الصور. يمكنك تنزيلها.");
+      els.processBtn.disabled = false;
+      renderList(); return;
+    }
+    var item = queue[i];
+    item.status = "working";
+    renderList();
+    setStatus("معالجة: "+item.file.name+" ("+(i+1)+"/"+queue.length+")");
+    applyFrame(item).then(function(out){
+      item.outBlob = out.blob;
+      item.outName = out.name;
+      item.outCanvas = out.canvas;
+      item.status = "done";
+    }).catch(function(err){
+      item.status = "error";
+      item.error = err&&err.message?err.message:"فشلت المعالجة";
+    }).then(function(){ i++; renderList(); setTimeout(next,0); });
+  }
+  next();
+}
+
+// ===================== تنزيل ZIP =====================
+function loadJSZip(){
+  if(window.JSZip) return Promise.resolve();
+  return new Promise(function(resolve, reject){
+    var s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+    s.onload = resolve; s.onerror = function(){ reject(new Error("تعذّر تحميل مكتبة ZIP")); };
+    document.head.appendChild(s);
+  });
+}
+
+function downloadZip(){
+  var ready = state.files.filter(function(f){ return f.status==="done"&&f.outBlob; });
+  if(!ready.length) return;
+  els.zipBtn.disabled = true;
+  setStatus("تحضير ملف ZIP…");
+  loadJSZip().then(function(){
+    var zip = new window.JSZip();
+    var used = {};
+    ready.forEach(function(item){
+      var name = item.outName;
+      if(used[name]){ used[name]++; var dot=name.lastIndexOf("."); name=name.slice(0,dot)+"-"+used[name]+name.slice(dot); } else { used[name]=1; }
+      zip.file(name, item.outBlob);
+    });
+    return zip.generateAsync({type:"blob",compression:"STORE"});
+  }).then(function(blob){
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a"); a.href=url; a.download="صور-بإطارات.zip";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    setStatus("تم تنزيل ملف ZIP بنجاح ✓");
+  }).catch(function(err){ setStatus(err&&err.message?err.message:"تعذّر إنشاء ZIP"); })
+    .then(function(){ syncButtons(); });
+}
+
+// ===================== تنزيل PDF =====================
+function loadJsPDF(){
+  if(window.jspdf) return Promise.resolve();
+  return new Promise(function(resolve, reject){
+    var s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = resolve;
+    s.onerror = function(){ reject(new Error("تعذّر تحميل مكتبة PDF")); };
+    document.head.appendChild(s);
+  });
+}
+
+function downloadPDF(){
+  var ready = state.files.filter(function(f){ return f.status==="done" && f.outCanvas; });
+  if(!ready.length) return;
+  els.pdfBtn.disabled = true;
+  setStatus("تحضير ملف PDF…");
+  loadJsPDF().then(function(){
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = null;
+    ready.forEach(function(item, idx){
+      var canvas = item.outCanvas;
+      var imgW = canvas.width, imgH = canvas.height;
+      var pxToMm = 25.4 / 96;
+      var pgW = imgW * pxToMm, pgH = imgH * pxToMm;
+      var orient = imgW >= imgH ? "landscape" : "portrait";
+      if(idx === 0){
+        doc = new jsPDF({ orientation:orient, unit:"mm", format:[pgW, pgH] });
+      } else {
+        doc.addPage([pgW, pgH], orient);
+      }
+      var imgData = canvas.toDataURL("image/jpeg", 0.92);
+      doc.addImage(imgData, "JPEG", 0, 0, pgW, pgH);
+    });
+    doc.save("صور-بإطارات.pdf");
+    setStatus("تم تنزيل ملف PDF بنجاح ✓");
+  }).catch(function(err){
+    setStatus(err&&err.message ? err.message : "تعذّر إنشاء PDF");
+  }).then(function(){ syncButtons(); });
+}
+
+// ===================== الأحداث =====================
+els.drop.addEventListener("click", function(){ els.input.click(); });
+els.input.addEventListener("change", function(){ addFiles(els.input.files); els.input.value=""; });
+
+["dragenter","dragover"].forEach(function(e){
+  els.drop.addEventListener(e, function(ev){ ev.preventDefault(); els.drop.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(e){
+  els.drop.addEventListener(e, function(ev){ ev.preventDefault(); els.drop.classList.remove("over"); });
+});
+els.drop.addEventListener("drop", function(e){ if(e.dataTransfer&&e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+
+// سمك الإطار
+els.thicknessRange.addEventListener("input", function(){
+  els.thicknessNumber.value = this.value; schedulePreview(); refreshThumbnails();
+});
+els.thicknessNumber.addEventListener("input", function(){
+  var v = Math.max(1,Math.min(500,Number(this.value)||1));
+  els.thicknessRange.value = Math.min(200,v); schedulePreview(); refreshThumbnails();
+});
+
+// الألوان
+els.colorPreset1.addEventListener("change", function(){
+  if(this.value!=="custom"){ els.color1.value=this.value; schedulePreview(); refreshThumbnails(); }
+});
+els.color1.addEventListener("input", function(){ els.colorPreset1.value="custom"; schedulePreview(); refreshThumbnails(); });
+els.colorPreset2.addEventListener("change", function(){
+  if(this.value!=="custom"){ els.color2.value=this.value; schedulePreview(); refreshThumbnails(); }
+});
+els.color2.addEventListener("input", function(){ els.colorPreset2.value="custom"; schedulePreview(); refreshThumbnails(); });
+
+// هامش داخلي
+function syncPaddingMode(){
+  var on = els.paddingEnable.checked;
+  els.paddingRow.style.opacity = on ? "1" : ".4";
+  els.paddingRow.style.pointerEvents = on ? "auto" : "none";
+}
+els.paddingEnable.addEventListener("change", function(){ syncPaddingMode(); schedulePreview(); });
+
+els.paddingRange.addEventListener("input", function(){
+  els.paddingNumber.value = this.value; schedulePreview();
+});
+els.paddingNumber.addEventListener("input", function(){
+  var v = Math.max(1, Math.min(1000, Number(this.value)||1));
+  els.paddingRange.value = Math.min(200, v); schedulePreview();
+});
+
+els.paddingColorPreset.addEventListener("change", function(){
+  if(this.value === "match1"){
+    els.paddingColor.value = els.color1.value;
+  } else if(this.value !== "custom"){
+    els.paddingColor.value = this.value;
+  }
+  schedulePreview();
+});
+els.paddingColor.addEventListener("input", function(){
+  els.paddingColorPreset.value = "custom"; schedulePreview();
+});
+
+els.processBtn.addEventListener("click", processAll);
+els.zipBtn.addEventListener("click", downloadZip);
+els.pdfBtn.addEventListener("click", downloadPDF);
+els.clearBtn.addEventListener("click", clearAll);
+
+// تهيئة
+buildGallery();
+updateColor2Visibility();
+renderList();
+
+})();
+</script>
+<style>
+  body{ -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; }
+  input, textarea, select { -webkit-user-select:text; -moz-user-select:text; user-select:text; }
+</style>
+<script>
+(function(){
+  // منع كليك يمين
+  document.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+
+  // منع اختصارات فتح أدوات المطوّر وعرض المصدر
+  document.addEventListener("keydown", function(e){
+    var k = e.key;
+    if (k === "F12") { e.preventDefault(); return false; }
+    if (e.ctrlKey && e.shiftKey && (k === "I" || k === "i" || k === "J" || k === "j" || k === "C" || k === "c")) { e.preventDefault(); return false; }
+    if (e.ctrlKey && (k === "U" || k === "u")) { e.preventDefault(); return false; }
+    if (e.metaKey && e.altKey && (k === "I" || k === "i" || k === "J" || k === "j")) { e.preventDefault(); return false; } // macOS
+  });
+
+  // منع تحديد ونسخ النص (عدا حقول الإدخال)
+  document.addEventListener("selectstart", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("copy", function(e){
+    var tag = e.target.tagName;
+    if (tag !== "INPUT" && tag !== "TEXTAREA") e.preventDefault();
+  });
+  document.addEventListener("dragstart", function(e){ e.preventDefault(); });
+})();
+</script>
+</body>
+</html>
